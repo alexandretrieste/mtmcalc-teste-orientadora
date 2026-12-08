@@ -1,0 +1,90 @@
+# =====================================================================
+# FICHA DE PRIOR POPPK - MODELO EM BRANCO
+# =====================================================================
+# Copie este arquivo para priors/<farmaco>_<autor><ano>.yaml e preencha.
+# Campos vazios ficam como "null" (o validador os lista como PENDENTE).
+# Para checar: .venv\Scripts\python -m mtmcalc.priors priors
+# =====================================================================
+
+id: null                    # ex.: fenobarbital_stoschus2025 (igual ao nome do arquivo)
+farmaco: null               # ex.: fenobarbital
+status: rascunho            # rascunho | revisado | validado
+
+ficha:
+  preenchido_por: null
+  data_preenchimento: null  # AAAA-MM-DD
+  conferido_por: null       # obrigatório para status "validado" (ex.: orientador)
+  data_conferencia: null
+
+referencia:
+  citacao: null             # ex.: Stoschus et al., 2025
+  identificador: null       # PMID, PMC ou DOI
+  tabela_ou_pagina: null    # onde estão as estimativas FINAIS (ex.: "Tabela 3")
+  software_estimacao: null  # NONMEM | MONOLIX | nlmixr | Pmetrics | outro
+
+populacao:
+  descricao: null
+  contexto: null            # uti | enfermaria | ambulatorio | misto | neonatal | pediatrico
+  n_pacientes: null
+  n_amostras: null
+  idade_anos: {min: null, max: null, mediana: null}
+  peso_kg: {min: null, max: null, mediana: null}
+  clcr_ml_min: {min: null, max: null, mediana: null}
+  albumina_g_dl: {min: null, max: null, mediana: null}   # se relevante
+  criterios_exclusao: []
+  validacao_externa: null   # citação do estudo que validou o modelo, ou "não"
+
+unidades:
+  dose: mg
+  concentracao: mg/L        # 1 mg/L = 1 mcg/mL; digoxina e tacrolimo costumam vir em ng/mL (= mcg/L)
+  tempo: h
+
+modelo:
+  compartimentos: null      # 1 | 2 | 3
+  vias: []                  # lista: oral | iv_infusao | iv_bolus | im
+  absorcao: null            # primeira_ordem | ordem_zero | nenhuma (só IV)
+  eliminacao: null          # linear | michaelis_menten
+  matriz: null              # soro | plasma | sangue_total
+
+# Valores típicos (THETA) do modelo FINAL, para o paciente de referência.
+parametros:
+  - nome: CL                # use os nomes do artigo: CL, V, ka, F, Q, V2, Vmax, Km ...
+    valor: null
+    unidade: null           # ex.: L/h
+    fixo: null              # true se o artigo FIXOU o valor (não estimou)
+    origem_se_fixo: null    # de onde veio o valor fixado
+  - nome: V
+    valor: null
+    unidade: null
+    fixo: null
+    origem_se_fixo: null
+
+# Uma linha por efeito de covariável no modelo FINAL.
+covariaveis:
+  - parametro: CL
+    covariavel: null        # ex.: peso_total, peso_ideal, clcr, albumina, idade, comedicacao_vpa
+    forma: null             # potencia | linear | exponencial | categorica | especifica (exige implementacao: caminho da função)
+    valor_referencia: null  # ex.: 70 (kg) em (peso/70)^0,75
+    coeficiente: null       # expoente, inclinação ou fator
+    equacao_textual: null   # copie a equação do artigo, ex.: "CL = 0,38 x (IBW/70)^0,75"
+
+variabilidade_interindividual:
+  - parametro: CL
+    valor: null
+    relatado_como: null     # cv_pct | omega2 | omega   (ver guia: armadilha frequente!)
+    modelo: exponencial     # exponencial (P = Ptip x e^eta) | proporcional | aditivo
+
+correlacoes_eta: []         # ex.: [{entre: [CL, V], valor: 0.5}]
+
+variabilidade_interocasiao: []   # mesmo formato da interindividual
+
+erro_residual:
+  tipo: null                # aditivo | proporcional | combinado | exponencial
+  aditivo:
+    valor: null
+    relatado_como: null     # dp | variancia  (na unidade de concentração)
+  proporcional:
+    valor: null
+    relatado_como: null     # cv_pct | dp | variancia
+
+notas: null                 # limitações, dúvidas, decisões de preenchimento

@@ -1,0 +1,136 @@
+# Valores de Stoschus et al., 2025 (PMC12605696): Tabela 1, Tabela 2 (com
+# rodapé), Eq. 1 e 2 e texto de Métodos/Discussão. Conferir linha por linha
+# no artigo antes de passar para revisado/validado.
+
+id: fenobarbital_stoschus2025
+farmaco: fenobarbital
+status: validado
+
+ficha:
+  preenchido_por: Alexandre da Silva Martins Trieste
+  data_preenchimento: 2026-12-02
+  conferido_por: Claudia Regina dos Santos
+  data_conferencia: 2026-12-03
+
+referencia:
+  citacao: "Stoschus M, Schmidbauer ML, Starp J, et al. Optimizing phenobarbital dosing in critically ill patients with refractory and superrefractory status epilepticus using a population pharmacokinetic model. Epilepsia. 2025;66(10):3757-3768. doi:10.1111/epi.18517"
+  identificador: "PMC12605696; PMID 40569218"
+  tabela_ou_pagina: "Tabela 2 (estimativas do modelo final); Eq. 1 e 2 (covariáveis); Tabela 1 (população)"
+  software_estimacao: MONOLIX
+
+populacao:
+  descricao: Adultos (≥ 18 anos) em UTI neurointensiva com estado de mal epiléptico refratário/super-refratário (35 SRSE, 2 RSE), LMU Munique, 2015–2024
+  contexto: uti
+  n_pacientes: 37
+  n_amostras: 301
+  # Tabela 1 relata mediana (P5, P95), não mín./máx.; por isso min/max ficam null.
+  idade_anos: {min: null, max: null, mediana: 63.0}      # P5–P95: 24,0–83,0
+  peso_kg: {min: null, max: null, mediana: 78.5}         # peso total; P5–P95: 51,7–93,3. IBW: 68,8 (53,3–81,9)
+  clcr_ml_min: {min: null, max: null, mediana: null}     # não relatado; TFGe CKD-EPI 102,0 (15,0–174,0) mL/min
+  albumina_g_dl: {min: null, max: null, mediana: null}   # não relatada na Tabela 1
+  criterios_exclusao:
+    - história de encefalopatia hipóxico-isquêmica       # inclusão: RSE/SRSE, TDM disponível, idade ≥ 18 anos
+  validacao_externa: não          # só bootstrap (1000) e pcVPC; Discussão: "an external evaluation should be done prior to clinical use"
+
+unidades:
+  dose: mg
+  concentracao: mg/L
+  tempo: h
+
+modelo:
+  compartimentos: 1
+  vias: [iv_infusao, oral]        # IV em infusão de 5 min; oral = comprimido disperso em 5 mL de água via sonda gástrica
+  absorcao: primeira_ordem
+  eliminacao: linear
+  matriz: soro                    # Métodos: "Serum phenobarbital concentrations" (resumo e Fig. 1 dizem "plasma"); HPLC-UV, faixa 0,6–150 mg/L
+
+parametros:
+  - nome: CL
+    valor: 0.38                   # Tabela 2: 0,38 (RSE 7,81%; IC95% 0,32–0,44)
+    unidade: L/h
+    fixo: false
+    origem_se_fixo: null
+  - nome: V
+    valor: 34.3                   # Tabela 2: 34,3 (RSE 12,7%; IC95% 26,81–43,89)
+    unidade: L
+    fixo: false
+    origem_se_fixo: null
+  - nome: ka
+    valor: 1.9                    # Tabela 2, rodapé a: "ka was fixed according to literature values"
+    unidade: 1/h
+    fixo: true
+    origem_se_fixo: "Viswanathan CT, Booker HE, Welling PG. Bioavailability of oral and intramuscular phenobarbital. J Clin Pharmacol. 1978 (ref. 29 do artigo)"
+  - nome: F
+    valor: 0.96                   # Tabela 2: 0,96 (RSE 3,95%; IC95% 0,85–0,99); estimado com doses IV e orais
+    unidade: fração
+    fixo: false
+    origem_se_fixo: null
+
+covariaveis:
+  # IBW foi a única covariável retida. Referência: medIBW = 68,75 kg, valor do script do modelo
+  # no Apêndice S1 ("IBW/68.75"); o texto de Resultados arredonda para 68,8 kg.
+  # Expoentes FIXOS (0,75 e 1): constantes no script do Apêndice S1, e o nº de parâmetros
+  # estimados (AIC - OFV = 14) é igual no modelo base e no final (Apêndice S1, Tabela 2).
+  # IBW pela fórmula de Brower et al. (ref. 25; ARDS Network, N Engl J Med 2000;342:1301):
+  #   homens 50 + 0,91 x (altura_cm - 152,4); mulheres 45,5 + 0,91 x (altura_cm - 152,4).
+  - parametro: CL
+    covariavel: peso_ideal
+    forma: potencia
+    valor_referencia: 68.75
+    coeficiente: 0.75
+    equacao_textual: "CLi = θCL × (IBWi/medIBW)^0,75 (Eq. 2); script: TVCL * exp(ETACL + IOV) * pow((IBW/68.75), 0.75)"
+  - parametro: V
+    covariavel: peso_ideal
+    forma: potencia
+    valor_referencia: 68.75
+    coeficiente: 1
+    equacao_textual: "Vi = θV × (IBWi/medIBW)^1 (Eq. 1); script: TVV * exp(ETA(2)) * (IBW/68.75)"
+
+variabilidade_interindividual:
+  # Tabela 2 traz o SD de eta (omega) e o CV% derivado; usa-se o SD, que é o parâmetro estimado.
+  # CV% = sqrt(exp(omega²) - 1) x 100 (Apêndice S1, Eq. 1).
+  - parametro: V
+    valor: 0.71                   # SD 0,71 (RSE 12,1%); CV 81,36%
+    relatado_como: omega
+    modelo: exponencial
+  - parametro: CL
+    valor: 0.4                    # SD 0,40 (RSE 16,2%); CV 41,36%
+    relatado_como: omega
+    modelo: exponencial
+
+correlacoes_eta: []
+
+variabilidade_interocasiao:
+  # Ocasião = intervalo entre amostras de TDM consecutivas (mediana 48 h).
+  - parametro: CL
+    valor: 0.36                   # SD 0,36 (RSE 6,64%); CV 36,85%
+    relatado_como: omega
+    modelo: exponencial
+
+erro_residual:
+  tipo: proporcional
+  aditivo:
+    valor: null
+    relatado_como: null
+  proporcional:
+    valor: 0.082                  # Tabela 2, RUV proporcional: SD 0,082 (RSE 7,76%; IC95% 0,071–0,096)
+    relatado_como: dp
+
+notas: >
+  Prior específico de UTI neurointensiva (RSE/SRSE, alvo de vale 18–40 mg/L; n=37, 301 amostras
+  de vale). Não serve para pacientes ambulatoriais: para esses será preciso outro modelo (revisão
+  de Methaneethorn & Leelakanok 2021, PMID 33078242). Sem validação externa; os próprios autores
+  recomendam avaliação externa antes do uso clínico. Faixa de IBW da coorte 52,4–82,4 kg; os
+  autores alertam contra extrapolar fora dela. Covariáveis testadas e rejeitadas (Apêndice S1,
+  Tabela 2) incluem peso total, altura, IMC, idade, creatinina, bilirrubina, albumina, AST, ALT,
+  TRS, refluxo, midazolam e valproato; efeito de comedicação pode estar embutido no CL típico.
+  Matriz: Métodos e Apêndice S1 dizem soro (HPLC-UV, kit Chromsystems); resumo diz plasma.
+  O script de simulação do Apêndice S1 escreve a absorção como -ka·F·GUT (F altera a velocidade,
+  não a fração absorvida); a ficha segue a definição convencional de F da Tabela 2.
+  Unidade da dose: o artigo e o apêndice não dizem se as doses foram modeladas em fenobarbital
+  base ou em mg do sal sódico. Decisão (2026-12-03): tratar como base e converter a dose sódica
+  por S = 200/219. Evidências indiretas: (1) na Alemanha a posologia do injetável é em base
+  ("1 Ampulle enthält 219 mg Phenobarbital-Natrium (entspr. 200 mg Phenobarbital)", Fachinformation
+  Luminal Injektionslösung, DESITIN, Stand 04.2023), e o POP do estudo usa a mesma dose oral e IV;
+  (2) F = 0,96 é próximo de 0,949 (Nelson 1982), o que não ocorreria com IV em sal e oral em base
+  (F estimado ~1,04). Sem confirmação direta dos autores.

@@ -1,0 +1,191 @@
+# Valores de Colin et al., 2019 (Clin Pharmacokinet; acesso aberto): Tabela 3
+# (estimativas finais), Eq. 5-13, resumo (caso de referência) e código NONMEM do
+# material suplementar 2 (ESM2: $PK, $OMEGA, $SIGMA). Validada em 2026-12-04, com as
+# duas escolhas de leitura abaixo aprovadas.
+#
+# Pontos de leitura que exigiram decisão (detalhes em notas):
+# - Eq. 12 impressa com AGE50^(+γ2): o código usa expoente negativo nos dois termos.
+# - O código divide FMat e FDecline pelo valor aos 35 anos, mas com os θ da Tabela 3
+#   só a Eq. 6 SEM essa divisão reproduz o caso do resumo (CL 4,10 L/h).
+
+id: vancomicina_colin2019
+farmaco: vancomicina
+status: validado
+
+ficha:
+  preenchido_por: Alexandre da Silva Martins Trieste
+  data_preenchimento: 2026-12-04
+  conferido_por: Claudia Regina dos Santos
+  data_conferencia: 2026-12-04
+
+referencia:
+  citacao: "Colin PJ, Allegaert K, Thomson AH, et al. Vancomycin pharmacokinetics throughout life: results from a pooled population analysis and evaluation of current dosing recommendations. Clin Pharmacokinet. 2019;58(6):767-780. doi:10.1007/s40262-018-0727-5"
+  identificador: "doi:10.1007/s40262-018-0727-5; PMID 30656565"
+  tabela_ou_pagina: "Tabela 3 (estimativas finais); Eq. 5-13 (p. 770-774); resumo (caso de referência); ESM2 (código NONMEM)"
+  software_estimacao: NONMEM
+
+populacao:
+  descricao: "Análise agrupada de 14 estudos (2554 indivíduos): prematuros a idosos muito idosos, obesos (até 282 kg), UTI, trauma, queimados, hematologia, voluntários japoneses"
+  contexto: misto
+  n_pacientes: 2554
+  n_amostras: 8300
+  # Tabela 1 traz faixas por estudo, não da população inteira; por isso min/max ficam null.
+  idade_anos: {min: null, max: null, mediana: null}
+  peso_kg: {min: null, max: null, mediana: null}
+  clcr_ml_min: {min: null, max: null, mediana: null}   # função renal entra pela creatinina sérica (mg/dL)
+  albumina_g_dl: {min: null, max: null, mediana: null}
+  criterios_exclusao:
+    - "10 indivíduos atípicos removidos (dose ausente antes da 1ª coleta, erro de coleta, esquema muito diferente)"
+  validacao_externa: "Colin 2021 (Ther Drug Monit; 49 obesos: melhor a priori e a posteriori); van Os 2025 (CPT PSP; 343.636 registros dos EUA, entre os melhores)"
+
+unidades:
+  dose: mg
+  concentracao: mg/L
+  tempo: h
+
+modelo:
+  compartimentos: 2
+  vias: [iv_infusao]
+  absorcao: nenhuma
+  eliminacao: linear
+  matriz: plasma                  # Fig. 2: "Observed Cplasma (mg/L)"; Tabela 1, nota b: "first plasma sample"
+
+parametros:
+  - nome: CL
+    valor: 5.31                   # Tabela 3 (RSE 1,6%): L/h por 70 kg; valor MÁXIMO (resumo: "maximal value"), antes de FDecline
+    unidade: L/h
+    fixo: false
+    origem_se_fixo: null
+  - nome: V1
+    valor: 42.9                   # Tabela 3 (RSE 1,9%): L por 70 kg
+    unidade: L
+    fixo: false
+    origem_se_fixo: null
+  - nome: V2
+    valor: 41.7                   # Tabela 3 (RSE 3,5%): L por 70 kg
+    unidade: L
+    fixo: false
+    origem_se_fixo: null
+  - nome: Q2
+    valor: 3.22                   # Tabela 3 (RSE 7,1%): L/h por 70 kg
+    unidade: L/h
+    fixo: false
+    origem_se_fixo: null
+  - nome: PMA50
+    valor: 46.4                   # Tabela 3 (RSE 4,2%): semanas de idade pós-menstrual
+    unidade: semanas
+    fixo: false
+    origem_se_fixo: null
+  - nome: gama1
+    valor: 2.89                   # Tabela 3 (RSE 7,6%): inclinação da maturação
+    unidade: adimensional
+    fixo: false
+    origem_se_fixo: null
+  - nome: AGE50
+    valor: 61.6                   # Tabela 3 (RSE 4,0%): anos de idade pós-menstrual
+    unidade: anos
+    fixo: false
+    origem_se_fixo: null
+  - nome: gama2
+    valor: 2.24                   # Tabela 3 (RSE 6,5%): inclinação da queda com a idade
+    unidade: adimensional
+    fixo: false
+    origem_se_fixo: null
+  - nome: theta_SCR
+    valor: 0.649                  # Tabela 3 (RSE 2,3%): por mg/dL
+    unidade: dL/mg
+    fixo: false
+    origem_se_fixo: null
+  - nome: theta_STDY10
+    valor: 0.294                  # Tabela 3 (RSE 9,2%): +29,4% de CL no estudo de hematologia (Buelga 2005)
+    unidade: fração
+    fixo: false
+    origem_se_fixo: null
+
+covariaveis:
+  - parametro: V1
+    covariavel: peso_total
+    forma: potencia
+    valor_referencia: 70
+    coeficiente: 1
+    equacao_textual: "V1 = θV1 × (WGT/70)^1 × e^η2 (Eq. 7 e 10; termo STDY13 = punção de calcanhar neonatal, não se aplica)"
+  - parametro: V2
+    covariavel: peso_total
+    forma: potencia
+    valor_referencia: 70
+    coeficiente: 1
+    equacao_textual: "V2 = θV2 × (WGT/70)^1 × e^η3 (Eq. 8 e 10)"
+  - parametro: CL
+    covariavel: V1_individual
+    forma: potencia
+    valor_referencia: 42.9
+    coeficiente: 0.75
+    equacao_textual: "CL = θCL × (V1/θV1)^0,75 × ... (Eq. 6; alometria compartimental; V1 individual, com η2, segundo o ESM2)"
+  - parametro: Q2
+    covariavel: V2_individual
+    forma: potencia
+    valor_referencia: 41.7
+    coeficiente: 0.75
+    equacao_textual: "Q2 = θQ2 × (V2/θV2)^0,75 (Eq. 9; V2 individual, segundo o ESM2; termo STDY13 não se aplica)"
+  - parametro: CL
+    covariavel: idade_pos_menstrual
+    forma: especifica
+    coeficiente: "PMA50 = 46,4 sem, γ1 = 2,89"
+    equacao_textual: "FMat = PMA(sem)^γ1 / (PMA(sem)^γ1 + PMA50^γ1) (Eq. 11)"
+    implementacao: "mtmcalc/core/vancomicina_map.py::fatores_cl_colin"
+  - parametro: CL
+    covariavel: idade_pos_menstrual
+    forma: especifica
+    coeficiente: "AGE50 = 61,6 anos, γ2 = 2,24"
+    equacao_textual: "FDecline = PMA(anos)^−γ2 / (PMA(anos)^−γ2 + AGE50^−γ2) (Eq. 12 corrigida pelo ESM2: GAM2 = −EXP(THETA(8)) nos dois termos)"
+    implementacao: "mtmcalc/core/vancomicina_map.py::fatores_cl_colin"
+  - parametro: CL
+    covariavel: creatinina_serica_mg_dl
+    forma: especifica
+    coeficiente: "θSCR = 0,649"
+    equacao_textual: "FSCR = e^(−θSCR × (SCR − SCRstd)); SCRstd = e^(−1,22839 + log10(PMA anos) × 0,67190 + 6,27017 × e^(−3,10940 × PMA)) (Eq. 5 e 13; coeficientes do ESM2, Eq. 5 impressa arredondada)"
+    implementacao: "mtmcalc/core/vancomicina_map.py::creatinina_padrao_mg_dl"
+  - parametro: CL
+    covariavel: neoplasia_hematologica
+    forma: categorica
+    coeficiente: 0.294
+    equacao_textual: "× (1 + θSTDY10) se paciente do tipo do estudo de Buelga 2005 (neoplasia hematológica) (Eq. 6)"
+
+variabilidade_interindividual:
+  - parametro: CL
+    valor: 0.0749                 # ESM2 $OMEGA (Tabela 3: CV 27,9% = √(e^ω² − 1))
+    relatado_como: omega2
+    modelo: exponencial
+  - parametro: V1
+    valor: 0.0721                 # ESM2 $OMEGA (Tabela 3: CV 27,3%)
+    relatado_como: omega2
+    modelo: exponencial
+  - parametro: V2
+    valor: 0.672                  # ESM2 $OMEGA (Tabela 3: CV 97,9%)
+    relatado_como: omega2
+    modelo: exponencial
+  # Q2: sem IIV no modelo final (Tabela 2, passo "Removal of IIV on Q2"; ESM2: 0 FIX)
+
+correlacoes_eta: []
+variabilidade_interocasiao: []    # não testada (Métodos, p. 769)
+
+erro_residual:
+  tipo: combinado                 # ESM2: Y = IPRED × (1 + EPS(1)) + EPS(2)
+  aditivo:
+    valor: 1.52                   # ESM2 $SIGMA (variância); Tabela 3: DP 1,23 mg/L
+    relatado_como: variancia
+  proporcional:
+    valor: 0.046                  # ESM2 $SIGMA (variância); Tabela 3: 21,5%
+    relatado_como: variancia
+
+notas: >
+  (1) A Eq. 12 impressa tem AGE50 com expoente +γ2, o que daria CL ~10^-8 L/h num adulto;
+  o ESM2 usa expoente negativo nos dois termos. (2) O ESM2 divide FMat e FDecline pelo
+  valor aos 35 anos (PMA_R), mas com os θ da Tabela 3 isso daria CL 5,31 L/h no caso do
+  resumo; a Eq. 6 sem divisão dá 5,31 × 0,7716 × 1,001 = 4,10 L/h, como o resumo (35 anos,
+  70 kg, SCR 0,83 mg/dL: V1 42,9; V2 41,7; CL 4,10; Q2 3,22). Implementado como a Eq. 6
+  publicada. (3) PMA de adulto = idade + 40/52 anos (nascido a termo). (4) No modelo a SCR
+  varia no tempo; o mtmcalc usa a creatinina atual. (5) Método da creatinina (Jaffé ou
+  enzimático) não informado: alerta informativo (decisão do pesquisador 2026-12-04).
+  (6) Neoplasia hematológica (+29,4% CL) é covariável do modelo: entrada obrigatória
+  sim/não. (7) Vancomicina medida por FPIA ou turbidimetria, sem diferença (Discussão).

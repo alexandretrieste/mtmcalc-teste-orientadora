@@ -1,0 +1,21 @@
+# Ambiente Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.gitignore
+README.md
+docs/
+
+# Documentos de planejamento do mestrado (mantidos fora do repositório de código)
+Objetivos.docx.pdf
+Plano de Trabalho TDM - Mestrado Profissional.xlsx
+~$*.xlsx
+
+# Dados reais de pacientes NUNCA entram no repositório (LGPD)
+dados_pacientes/
+*.local.*
+
+# Artigos e materiais de referência (direitos autorais de terceiros)
+referencias/
